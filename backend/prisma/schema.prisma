@@ -1,0 +1,137 @@
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id               String         @id @default(uuid())
+  email            String         @unique
+  password         String
+  name             String
+  telegramId       String?        @unique
+  telegramUsername String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  wallets          Wallet[]
+  transactions     Transaction[]
+  categories       Category[]
+  budgets          Budget[]
+  refreshTokens    RefreshToken[]
+  linkTokens       LinkToken[]
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model LinkToken {
+  id        String   @id @default(uuid())
+  token     String   @unique @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Wallet {
+  id           String        @id @default(uuid())
+  name         String
+  type         WalletType    @default(CASH)
+  balance      Decimal       @default(0) @db.Decimal(15, 2)
+  color        String        @default("#6366f1")
+  icon         String        @default("wallet")
+  isDefault    Boolean       @default(false)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+}
+
+enum WalletType {
+  CASH
+  BANK
+  E_WALLET
+  CREDIT_CARD
+  INVESTMENT
+}
+
+model Category {
+  id           String          @id @default(uuid())
+  name         String
+  type         TransactionType
+  icon         String          @default("tag")
+  color        String          @default("#6366f1")
+  keywords     String[]        // keywords for NLP matching
+  isDefault    Boolean         @default(false)
+  userId       String?
+  user         User?           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  budgets      Budget[]
+  createdAt    DateTime        @default(now())
+}
+
+model Transaction {
+  id          String          @id @default(uuid())
+  amount      Decimal         @db.Decimal(15, 2)
+  type        TransactionType
+  description String
+  note        String?
+  date        DateTime        @default(now())
+  source      InputSource     @default(WEB)
+  rawMessage  String?
+  imageUrl    String?
+  ocrText     String?
+  userId      String
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId    String
+  wallet      Wallet          @relation(fields: [walletId], references: [id])
+  categoryId  String
+  category    Category        @relation(fields: [categoryId], references: [id])
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum InputSource {
+  TELEGRAM_TEXT
+  TELEGRAM_PHOTO
+  WEB
+  API
+}
+
+model Budget {
+  id         String       @id @default(uuid())
+  amount     Decimal      @db.Decimal(15, 2)
+  spent      Decimal      @default(0) @db.Decimal(15, 2)
+  period     BudgetPeriod @default(MONTHLY)
+  month      Int?
+  year       Int?
+  userId     String
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  categoryId String
+  category   Category     @relation(fields: [categoryId], references: [id])
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+}
+
+enum BudgetPeriod {
+  MONTHLY
+  YEARLY
+}
