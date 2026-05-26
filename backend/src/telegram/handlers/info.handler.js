@@ -12,11 +12,13 @@ const checkLinkedUser = async (chatId) => {
 const handleSaldo = async (bot, msg) => {
   const chatId = msg.chat.id;
   const user = await checkLinkedUser(chatId);
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
 
   if (!user) {
     return bot.sendMessage(
       chatId,
-      '⚠️ Akun Anda belum terhubung. Silakan hubungkan melalui menu Pengaturan di Web Dashboard.'
+      `⚠️ Akun Anda belum terhubung. Silakan hubungkan melalui menu Pengaturan di [Web Dashboard](${frontendUrl}).`,
+      { parse_mode: 'Markdown' }
     );
   }
 
@@ -27,7 +29,11 @@ const handleSaldo = async (bot, msg) => {
     });
 
     if (wallets.length === 0) {
-      return bot.sendMessage(chatId, '👛 Anda belum memiliki dompet. Buat dompet baru di Web Dashboard.');
+      return bot.sendMessage(
+        chatId,
+        `👛 Anda belum memiliki dompet. Buat dompet baru di [Web Dashboard](${frontendUrl}).`,
+        { parse_mode: 'Markdown' }
+      );
     }
 
     let message = '👛 *SALDO DOMPET ANDA*\n\n';
@@ -39,7 +45,8 @@ const handleSaldo = async (bot, msg) => {
       message += `${w.isDefault ? '⭐ ' : '• '} *${w.name}*: ${formatRupiah(balance)}\n`;
     });
 
-    message += `\n💰 *Total Saldo*: ${formatRupiah(totalBalance)}`;
+    message += `\n💰 *Total Saldo*: ${formatRupiah(totalBalance)}\n\n`;
+    message += `🔗 [Buka Web Dashboard](${frontendUrl})`;
     return bot.sendMessage(chatId, message, { parse_mode: 'Markdown' });
   } catch (error) {
     console.error('Error fetching saldo:', error);
@@ -50,11 +57,13 @@ const handleSaldo = async (bot, msg) => {
 const handleLaporan = async (bot, msg) => {
   const chatId = msg.chat.id;
   const user = await checkLinkedUser(chatId);
+  const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:5173';
 
   if (!user) {
     return bot.sendMessage(
       chatId,
-      '⚠️ Akun Anda belum terhubung. Silakan hubungkan melalui menu Pengaturan di Web Dashboard.'
+      `⚠️ Akun Anda belum terhubung. Silakan hubungkan melalui menu Pengaturan di [Web Dashboard](${frontendUrl}).`,
+      { parse_mode: 'Markdown' }
     );
   }
 
@@ -71,7 +80,7 @@ const handleLaporan = async (bot, msg) => {
     const balanceSign = summary.netBalance >= 0 ? '🟢' : '🔴';
     message += `${balanceSign} *Saldo Bersih*: ${formatRupiah(summary.netBalance)}\n\n`;
     message += `📝 *Total Transaksi*: ${summary.totalTransactions} transaksi\n\n`;
-    message += `_Gunakan Web Dashboard untuk melihat grafik detail._`;
+    message += `🔗 [Buka Web Dashboard untuk detail](${frontendUrl})`;
 
     return bot.sendMessage(chatId, message, { parse_mode: 'Markdown' });
   } catch (error) {
